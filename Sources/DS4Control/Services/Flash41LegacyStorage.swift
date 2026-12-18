@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exact, generation-scoped cleanup for the pre-1017 V4.1 weights. Discovery is read-only;
+/// Exact, generation-scoped cleanup for the pre-1214 V4.1 weights. Discovery is read-only;
 /// removal accepts only the paths shown in the native confirmation alert. No shared HF
 /// cache glob or current-generation file is eligible.
 enum Flash41LegacyStorage {
@@ -15,9 +15,14 @@ enum Flash41LegacyStorage {
     }
 
     private static let hfDirectory = ".cache/huggingface/download"
-    private static let oldCacheName = "kv-flash-41"
+    private static let legacyMXFP4Prefix = "DeepSeek-V4.1-Flash-1017-MXFP4-experts"
+    private static let legacyMXFP4Target = "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf"
+    private static let oldCacheNames = [
+        "kv-flash-41", "kv-flash-41-1017", "kv-flash-41-1017-q2", "kv-flash-41-1017-mxfp4",
+    ]
     private static let sidecarSuffixes = [
         "", ".verified", ".part", ".part.dl", ".assembling", ".assembling.json",
+        ".assembling.json.tmp",
     ]
 
     static func candidates(ggufDirectory: URL, cacheDirectory: URL) -> [URL] {
@@ -34,7 +39,7 @@ enum Flash41LegacyStorage {
             paths += items.filter { isAssociatedHFArtifact($0.lastPathComponent) }
                 .map { hf.appendingPathComponent($0.lastPathComponent) }
         }
-        paths.append(cacheDirectory.appendingPathComponent(oldCacheName, isDirectory: true))
+        paths += oldCacheNames.map { cacheDirectory.appendingPathComponent($0, isDirectory: true) }
         return paths.filter { attributes($0) != nil }.sorted { $0.path < $1.path }
     }
 
@@ -48,6 +53,46 @@ enum Flash41LegacyStorage {
         }
     }
 
+    /// Identity of a confirmed path at review time. Cleanup re-checks this before deleting
+    /// so a checkpoint or staging file replaced while the dialog was open requires a fresh
+    /// review instead of silently discarding newer resumable progress.
+    struct FileIdentity: Equatable {
+        let exists: Bool
+        let size: Int64
+        let modified: Date?
+        let inode: UInt64?
+    }
+
+    static func identities(for urls: [URL]) -> [String: FileIdentity] {
+        var identities: [String: FileIdentity] = [:]
+        for url in urls { collectIdentities(for: url, into: &identities) }
+        return identities
+    }
+
+    /// Directory attributes alone miss in-place writes to existing descendants (a KV
+    /// session file keeps the directory's size/mtime/inode unchanged). Snapshot every
+    /// descendant so a changed file requires fresh confirmation. Symlinked directories
+    /// are not traversed.
+    private static func collectIdentities(
+        for url: URL, into identities: inout [String: FileIdentity]
+    ) {
+        let key = url.standardizedFileURL.path
+        guard let values = attributes(url) else {
+            identities[key] = FileIdentity(exists: false, size: 0, modified: nil, inode: nil)
+            return
+        }
+        identities[key] = FileIdentity(
+            exists: true,
+            size: (values[.size] as? NSNumber)?.int64Value ?? 0,
+            modified: values[.modificationDate] as? Date,
+            inode: (values[.systemFileNumber] as? NSNumber)?.uint64Value)
+        guard values[.type] as? FileAttributeType == .typeDirectory else { return }
+        let children =
+            (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil))
+            ?? []
+        for child in children { collectIdentities(for: child, into: &identities) }
+    }
+
     /// The supervisor rechecks the process/state gate immediately before calling this.
     /// Revalidate each confirmed path and its parent chain before removal; partial failures
     /// are collected rather than hiding a failed path or preventing the rest from finishing.
@@ -58,6 +103,12 @@ enum Flash41LegacyStorage {
         var failures: [String] = []
         var removed: [URL] = []
         var seen = Set<String>()
+        // A 1017 MXFP4 downloader holds this lock across shard downloads and assembly.
+        // Acquire it before touching any of its artifacts so cleanup cannot unlink the
+        // staging file, journal, or lock out from under an active writer.
+        let assemblyLock = try acquireLegacyAssemblyLock(
+            for: confirmedURLs, ggufDirectory: ggufDirectory)
+        defer { assemblyLock?.release() }
         for candidate in confirmedURLs {
             let url = candidate.standardizedFileURL
             guard seen.insert(url.path).inserted else { continue }
@@ -66,14 +117,13 @@ enum Flash41LegacyStorage {
                 continue
             }
             guard let values = attributes(url) else { continue }  // removed since confirmation
-            let root = url.lastPathComponent == oldCacheName ? cacheDirectory : ggufDirectory
+            let isOldCache = oldCacheNames.contains(url.lastPathComponent)
+            let root = isOldCache ? cacheDirectory : ggufDirectory
             guard hasSafeParent(url, root: root), values[.type] as? FileAttributeType != .typeSymbolicLink else {
                 failures.append("\(url.path): a symbolic link prevents safe cleanup.")
                 continue
             }
-            if values[.type] as? FileAttributeType == .typeDirectory,
-                url.lastPathComponent != oldCacheName
-            {
+            if values[.type] as? FileAttributeType == .typeDirectory, !isOldCache {
                 failures.append("\(url.path): expected an old download file, found a directory.")
                 continue
             }
@@ -91,7 +141,30 @@ enum Flash41LegacyStorage {
         Set(
             Quant.legacyFlash41Filenames.flatMap { name in
                 sidecarSuffixes.flatMap { suffix in [name + suffix, name + suffix + ".lock"] }
-            })
+            }
+        )
+        // Never unlink the 1017 assembly lock: flock ownership belongs to its inode, so a
+        // replacement lock file would let another process enter the critical section.
+        .filter { $0 != legacyMXFP4Target + ".assembling.lock" }
+    }
+
+    private static func acquireLegacyAssemblyLock(
+        for urls: [URL], ggufDirectory: URL
+    ) throws -> GGUFShardAssembler.AssemblyLock? {
+        let target = ggufDirectory.appendingPathComponent(legacyMXFP4Target)
+        let touchesAssembly = urls.contains { url in
+            url.lastPathComponent.hasPrefix(legacyMXFP4Prefix) && attributes(url) != nil
+        }
+        guard touchesAssembly else { return nil }
+        do {
+            return try GGUFShardAssembler.acquireLock(target: target)
+        } catch {
+            throw CleanupError(
+                failures: [
+                    "\(target.path): another process is downloading or assembling the 1017 MXFP4 weights. Stop it before cleanup."
+                ],
+                removed: [])
+        }
     }
 
     private static func isAssociatedHFArtifact(_ name: String) -> Bool {
@@ -116,7 +189,9 @@ enum Flash41LegacyStorage {
     private static func isEligible(_ url: URL, ggufDirectory: URL, cacheDirectory: URL) -> Bool {
         let gguf = ggufDirectory.standardizedFileURL
         let cache = cacheDirectory.standardizedFileURL
-        if url.path == cache.appendingPathComponent(oldCacheName).path { return true }
+        if oldCacheNames.contains(where: { url.path == cache.appendingPathComponent($0).path }) {
+            return true
+        }
         if url.deletingLastPathComponent().path == gguf.path { return artifactNames.contains(url.lastPathComponent) }
         let hf = gguf.appendingPathComponent(hfDirectory).standardizedFileURL
         return url.deletingLastPathComponent().path == hf.path && isAssociatedHFArtifact(url.lastPathComponent)

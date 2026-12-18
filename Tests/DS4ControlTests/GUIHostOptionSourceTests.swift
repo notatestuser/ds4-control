@@ -117,7 +117,7 @@ final class GUIHostOptionSourceTests: XCTestCase {
         let settings = try source("Sources/DS4Control/Views/SettingsView.swift")
 
         XCTAssertTrue(settings.contains("Picker(\"V4 Flash variant\", selection: $app.selectedFlashQuant)"))
-        XCTAssertTrue(settings.contains("Picker(\"V4.1 Flash 1017 variant\", selection: $app.selectedFlash41Quant)"))
+        XCTAssertTrue(settings.contains("Picker(\"V4.1 Flash 1214 variant\", selection: $app.selectedFlash41Quant)"))
         XCTAssertTrue(settings.contains("ForEach(Flash41Quant.allCases)"))
         XCTAssertTrue(settings.contains("flash41QuantFits("))
         XCTAssertTrue(settings.contains("supervisor.cleanupUnusedFlash41Quants(keep: app.selectedFlash41Quant)"))
@@ -135,7 +135,7 @@ final class GUIHostOptionSourceTests: XCTestCase {
         let flash = try XCTUnwrap(
             settings.range(of: "Picker(\"V4 Flash variant\", selection: $app.selectedFlashQuant)"))
         let flash41 = try XCTUnwrap(
-            settings.range(of: "Picker(\"V4.1 Flash 1017 variant\", selection: $app.selectedFlash41Quant)"))
+            settings.range(of: "Picker(\"V4.1 Flash 1214 variant\", selection: $app.selectedFlash41Quant)"))
         let apply = try XCTUnwrap(
             settings.range(of: #"Button("Apply & Restart Server") { restart() }"#))
         XCTAssertLessThan(kvCache.lowerBound, flash.lowerBound)

@@ -390,7 +390,7 @@ final class FeasibilityTests: XCTestCase {
         {
             XCTAssertTrue(reason.contains("256 GiB"))
         } else {
-            XCTFail("V4.1 1017-mxfp4 below 256 GiB must block (documented tier table)")
+            XCTFail("V4.1 1214-mxfp4 below 256 GiB must block (documented tier table)")
         }
         if case .standard = feasibility(
             ramGiB: 256, selection: .flash41(.mxfp4), ctx: 32_768, wiredLimitMB: 196_608)
@@ -402,7 +402,7 @@ final class FeasibilityTests: XCTestCase {
 
     /// The pinned ds4 admission at the app's lowest V4.1 tier: on a 96 GiB host with the
     /// macOS-default ~72 GiB Metal set, the streamed fixed set leaves room for a routed
-    /// expert, so the launch is admitted (verified using the real 1017 tensor
+    /// expert, so the launch is admitted (verified using the real 1214 tensor
     /// headers and the actual pinned C admission estimator).
     func testFlash41Q2AdmittedOn96GiBViaStreaming() {
         let wired = 72 * 1024
@@ -435,7 +435,7 @@ final class FeasibilityTests: XCTestCase {
         XCTAssertFalse(flash41QuantFits(.q2, ramGiB: 64, wiredLimitMB: Int.max))
         XCTAssertFalse(flash41QuantFits(.mxfp4, ramGiB: 96, wiredLimitMB: Int.max))
         XCTAssertTrue(flash41QuantFits(.q2, ramGiB: 128, wiredLimitMB: 98_304))
-        // 1017-mxfp4's documented floor is 256 GiB (README tier table): the 128 GiB class streams
+        // 1214-mxfp4's documented floor is 256 GiB (README tier table): the 128 GiB class streams
         // essentially every routed expert, which the supported tiers do not offer.
         XCTAssertFalse(flash41QuantFits(.mxfp4, ramGiB: 128, wiredLimitMB: Int.max))
         XCTAssertFalse(flash41QuantFits(.mxfp4, ramGiB: 255, wiredLimitMB: Int.max))
@@ -444,8 +444,8 @@ final class FeasibilityTests: XCTestCase {
 
     /// V4.1 defaults use streaming context below full-residency tiers and the expected quant.
     func testFlash41DefaultCtxAndQuant() {
-        // Streaming tiers keep upstream's documented 32,768 default: 1017-q2 from 96 GiB, and
-        // 1017-mxfp4 through its 256 GiB floor (the 1M window doesn't fit fully resident yet).
+        // Streaming tiers keep upstream's documented 32,768 default: 1214-q2 from 96 GiB, and
+        // 1214-mxfp4 through its 256 GiB floor (the 1M window doesn't fit fully resident yet).
         XCTAssertEqual(defaultCtx(ramGiB: 96, selection: .flash41(.q2)), 32_768)
         XCTAssertEqual(defaultCtx(ramGiB: 128, selection: .flash41(.q2)), 32_768)
         XCTAssertEqual(defaultCtx(ramGiB: 256, selection: .flash41(.mxfp4)), 32_768)
@@ -457,7 +457,7 @@ final class FeasibilityTests: XCTestCase {
         XCTAssertEqual(defaultFlash41Quant(ramGiB: 512), .mxfp4)
     }
 
-    func testFlash41StaticWeightsAndPrefillHeadroomMatchReal1017Headers() {
+    func testFlash41StaticWeightsAndPrefillHeadroomMatchReal1214Headers() {
         // Obtained by model_open + weights_bind on sparse files carrying the real pinned
         // GGUF headers, followed by the actual C non-routed and prefill-headroom helpers.
         XCTAssertEqual(ds41NonRoutedBytes, 10_060_841_408)

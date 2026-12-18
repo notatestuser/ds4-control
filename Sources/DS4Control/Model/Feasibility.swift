@@ -517,7 +517,7 @@ func ds41GraphBytes(ctx: Int) -> Int? {
 }
 
 /// Fixed wired bytes for V4.1 before the auto-fitted expert cache, verified by binding
-/// the real 1017 GGUF tensor headers with `weights_streaming_non_routed_bytes`:
+/// the real V4.1 GGUF tensor headers with `weights_streaming_non_routed_bytes`:
 /// every non-routed decode-static tensor (token table, output head, attention/compressor/
 /// indexer/shared-expert/HC tensors and the two engram KV projections). Identical for Q2
 /// and MXFP4 because only routed experts change precision between the recipes.
@@ -584,8 +584,8 @@ func flash41UsesSSDStreaming(
     return resident > flash41BudgetMB(ramGiB: ramGiB, wiredLimitMB: wiredLimitMB)
 }
 
-/// Documented RAM floor per V4.1 quant (README tier table): 1017-q2 runs from 96 GiB via SSD
-/// streaming, verified against the pinned ds4 admission with real 1017 Q2 tensor headers
+/// Documented RAM floor per V4.1 quant (README tier table): 1214-q2 runs from 96 GiB via SSD
+/// streaming, verified against the pinned ds4 admission with real V4.1 Q2 tensor headers
 /// at a 72 GiB Metal recommended set and 1M context. MXFP4 requires ≥ 256 GiB: below that
 /// it would have to stream essentially every
 /// routed expert, which the supported tiers do not offer.
@@ -740,7 +740,7 @@ func feasibility(
         if case let .flash41(q) = selection, ramGiB < flash41MinRamGiB(q) {
             return .blocked(
                 reason: q == .mxfp4
-                    ? "V4.1 Flash 1017 MXFP4 needs ≥ 256 GiB unified memory. Its 278 GiB of main weights would stream essentially every routed expert below that tier, which is not supported."
+                    ? "V4.1 Flash 1214 MXFP4 needs ≥ 256 GiB unified memory. Its 278 GiB of main weights would stream essentially every routed expert below that tier, which is not supported."
                     : "V4.1 Flash needs ≥ 96 GiB unified memory. Below that, even the SSD-streaming fixed set (non-routed weights, graph, and prefill headroom) plus a routed expert cannot be admitted."
             )
         }
@@ -762,7 +762,7 @@ func feasibility(
         if variant == .flash41 {
             return .blocked(
                 reason:
-                    "This V4.1 Flash 1017 setup needs ~\(roundedUpGiB(fromMB: required)) GiB for its resident working set, above ds4's safe ~\(roundedUpGiB(fromMB: usableMB)) GiB budget on this Mac. Reduce context or concurrent sessions."
+                    "This V4.1 Flash 1214 setup needs ~\(roundedUpGiB(fromMB: required)) GiB for its resident working set, above ds4's safe ~\(roundedUpGiB(fromMB: usableMB)) GiB budget on this Mac. Reduce context or concurrent sessions."
             )
         }
         return .blocked(
