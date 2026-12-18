@@ -212,6 +212,7 @@ final class Flash41LegacyStorageTests: XCTestCase {
                 candidates: [shard], ggufDirectory: gguf, cacheDirectory: cache)
         ) { error in
             XCTAssertTrue(error.localizedDescription.contains("another process"))
+            XCTAssertTrue(error.localizedDescription.contains(target.path))
         }
         XCTAssertTrue(fm.fileExists(atPath: shard.path))
 
@@ -239,6 +240,20 @@ final class Flash41LegacyStorageTests: XCTestCase {
         XCTAssertNotNil(result)
         XCTAssertTrue(result?.contains("changed") ?? false)
         XCTAssertTrue(fm.fileExists(atPath: old.path))
+        XCTAssertFalse(state.legacyFlash41StoragePromptDismissed)
+    }
+
+    @MainActor func testChangedCacheDescendantRequiresFreshReview() throws {
+        let cacheDir = cache.appendingPathComponent("kv-flash-41-1017-q2")
+        let session = try write("session.kv", in: cacheDir)
+        let state = app()
+        let result = Flash41LegacyCleanupPrompt.confirm(supervisor: supervisor(), app: state) { _, _ in
+            try? Data("changed".utf8).write(to: session)
+            return true
+        }
+        XCTAssertNotNil(result)
+        XCTAssertTrue(result?.contains("changed") ?? false)
+        XCTAssertTrue(fm.fileExists(atPath: cacheDir.path))
         XCTAssertFalse(state.legacyFlash41StoragePromptDismissed)
     }
 

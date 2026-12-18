@@ -64,21 +64,33 @@ enum Flash41LegacyStorage {
     }
 
     static func identities(for urls: [URL]) -> [String: FileIdentity] {
-        Dictionary(
-            uniqueKeysWithValues: urls.map { url in
-                let key = url.standardizedFileURL.path
-                guard let values = attributes(url) else {
-                    return (key, FileIdentity(exists: false, size: 0, modified: nil, inode: nil))
-                }
-                return (
-                    key,
-                    FileIdentity(
-                        exists: true,
-                        size: (values[.size] as? NSNumber)?.int64Value ?? 0,
-                        modified: values[.modificationDate] as? Date,
-                        inode: (values[.systemFileNumber] as? NSNumber)?.uint64Value)
-                )
-            })
+        var identities: [String: FileIdentity] = [:]
+        for url in urls { collectIdentities(for: url, into: &identities) }
+        return identities
+    }
+
+    /// Directory attributes alone miss in-place writes to existing descendants (a KV
+    /// session file keeps the directory's size/mtime/inode unchanged). Snapshot every
+    /// descendant so a changed file requires fresh confirmation. Symlinked directories
+    /// are not traversed.
+    private static func collectIdentities(
+        for url: URL, into identities: inout [String: FileIdentity]
+    ) {
+        let key = url.standardizedFileURL.path
+        guard let values = attributes(url) else {
+            identities[key] = FileIdentity(exists: false, size: 0, modified: nil, inode: nil)
+            return
+        }
+        identities[key] = FileIdentity(
+            exists: true,
+            size: (values[.size] as? NSNumber)?.int64Value ?? 0,
+            modified: values[.modificationDate] as? Date,
+            inode: (values[.systemFileNumber] as? NSNumber)?.uint64Value)
+        guard values[.type] as? FileAttributeType == .typeDirectory else { return }
+        let children =
+            (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil))
+            ?? []
+        for child in children { collectIdentities(for: child, into: &identities) }
     }
 
     /// The supervisor rechecks the process/state gate immediately before calling this.
@@ -149,7 +161,7 @@ enum Flash41LegacyStorage {
         } catch {
             throw CleanupError(
                 failures: [
-                    "\\(target.path): another process is downloading or assembling the 1017 MXFP4 weights. Stop it before cleanup."
+                    "\(target.path): another process is downloading or assembling the 1017 MXFP4 weights. Stop it before cleanup."
                 ],
                 removed: [])
         }
