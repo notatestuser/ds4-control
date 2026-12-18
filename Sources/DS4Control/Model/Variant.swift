@@ -215,8 +215,8 @@ enum Quant {
         }
     }
 
-    /// Pre-1214 V4.1 artifacts retained only for explicit migration cleanup. This covers both
-    /// the original V4.1 release and the 1017 generation replaced by 1214.
+    /// Pre-1214 V4.1 artifacts retained only for explicit migration cleanup. This covers the
+    /// original V4.1 release and the generation replaced by 1214.
     static let legacyFlash41Filenames = [
         "DeepSeek-V4.1-Flash-Q2.gguf",
         "DeepSeek-V4.1-Flash-Q4.gguf",

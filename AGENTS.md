@@ -25,6 +25,8 @@ commit `a1012463383a09c6d11f8164218e0ee45e267acf`. THINK_MAX is applied on top v
 `patches/ds4-think-max.patch` (`scripts/apply-ds4-patches.sh`) because upstream still emits the
 official 0731/0813 **high** prefix for `reasoning_effort: max` (antirez/ds4#635); it still applies
 at this pin and remains 0731/Pro-only (V4.1 uses numeric reasoning effort and is unaffected). The
+script also applies `patches/ds4-v41-1214-download.patch`, which points the bundled CLI
+`download_model.sh` at the same 1214 Q2/MXFP4 artifacts as the app's native downloader. The
 Metal context-allocation formula, shared graph workspace, per-session graph allocations, and
 persistent backend-scratch bounds are rechecked against this revision before retaining the
 0731/Pro `Feasibility` path and memory tiers.
@@ -34,9 +36,10 @@ V4.1 has its own estimator (`ds41_graph_bytes` / `ds41_memory_admit_for_host`), 
 `external/ds4` source. The V4.1 graph header uses `sizeof(struct ds41_graph) == 51,192`, the exact
 non-routed tensor spans total 10,060,841,408 B, and admission enforces ds4's host 7/8 budget
 alongside the live wired limit. 1214 Q2 is one GGUF; MXFP4 has nine standard GGUF shards, pinned
-to Hub revision `d87feb39c0e0011be15f59f6c0b528b6f796f313`. The 1214 checkpoint keeps the 1017
-config, tensor names, tokenizer, and Engram layout, so the pinned runtime needs no 1214-specific
-change (upstream's 1214 commit only extends the converter metadata table). The native assembler parses and
+to Hub revision `d87feb39c0e0011be15f59f6c0b528b6f796f313`. The 1214 checkpoint keeps the prior
+V4.1 config, tensor names, tokenizer, and Engram layout, so the pinned runtime needs no
+1214-specific change (upstream's 1214 commit only extends the converter metadata table). The
+native assembler parses and
 rewrites their headers, metadata, and tensor offsets; never concatenate standard shards. A
 shard can be reclaimed only after its tensors and assembly checkpoint are durable. Resumable
 incremental assembly peaks around 562 GiB plus a 1 GiB margin and produces a 467 GiB file; no

@@ -517,7 +517,7 @@ func ds41GraphBytes(ctx: Int) -> Int? {
 }
 
 /// Fixed wired bytes for V4.1 before the auto-fitted expert cache, verified by binding
-/// the real 1017/1214 GGUF tensor headers with `weights_streaming_non_routed_bytes`:
+/// the real V4.1 GGUF tensor headers with `weights_streaming_non_routed_bytes`:
 /// every non-routed decode-static tensor (token table, output head, attention/compressor/
 /// indexer/shared-expert/HC tensors and the two engram KV projections). Identical for Q2
 /// and MXFP4 because only routed experts change precision between the recipes.
@@ -585,7 +585,7 @@ func flash41UsesSSDStreaming(
 }
 
 /// Documented RAM floor per V4.1 quant (README tier table): 1214-q2 runs from 96 GiB via SSD
-/// streaming, verified against the pinned ds4 admission with real 1017/1214 Q2 tensor headers
+/// streaming, verified against the pinned ds4 admission with real V4.1 Q2 tensor headers
 /// at a 72 GiB Metal recommended set and 1M context. MXFP4 requires ≥ 256 GiB: below that
 /// it would have to stream essentially every
 /// routed expert, which the supported tiers do not offer.

@@ -121,7 +121,7 @@ bash build.sh
 
 This builds a release binary and assembles `DS4 Control.app`.
 
-The bundled runtime is pinned to [antirez/ds4 `a1012463383a`](https://github.com/antirez/ds4/commit/a1012463383a09c6d11f8164218e0ee45e267acf). The 1214 checkpoint keeps the 1017 runtime layout, so that pin is unchanged. The app's V4.1 allocation/admission mirror is checked against that source. The manual memory harness can exercise either 1214 quant in streaming or resident mode; it is separate from the unit tests and does load the real weights:
+The bundled runtime is pinned to [antirez/ds4 `a1012463383a`](https://github.com/antirez/ds4/commit/a1012463383a09c6d11f8164218e0ee45e267acf). The 1214 checkpoint keeps the prior V4.1 runtime layout, so that pin is unchanged. `scripts/apply-ds4-patches.sh` also patches the bundled CLI `download_model.sh` to the same 1214 artifacts as the app's native downloader. The app's V4.1 allocation/admission mirror is checked against that source. The manual memory harness can exercise either 1214 quant in streaming or resident mode; it is separate from the unit tests and does load the real weights:
 
 ```sh
 # Q2 streaming frontier run on a 128 GiB host.

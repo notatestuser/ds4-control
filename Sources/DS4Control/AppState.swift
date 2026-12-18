@@ -45,8 +45,8 @@ final class AppState: ObservableObject {
     @Published var legacyStoragePromptDismissed: Bool {
         didSet { d.set(legacyStoragePromptDismissed, forKey: "legacyStoragePromptDismissed0813") }
     }
-    /// The 1214 checkpoint replaces the 1017 V4.1 GGUF recipes and their KV caches.
-    /// Its dismissal is independent of the older Pro/Flash and 1017 migrations.
+    /// The 1214 checkpoint replaces the prior V4.1 GGUF recipes and their KV caches.
+    /// Its dismissal is independent of the older Pro/Flash and V4.1 migrations.
     @Published var legacyFlash41StoragePromptDismissed: Bool {
         didSet { d.set(legacyFlash41StoragePromptDismissed, forKey: "legacyFlash41StoragePromptDismissed1214") }
     }
@@ -123,7 +123,7 @@ final class AppState: ObservableObject {
         selectedFlashQuant = storedQuant ?? defaultFlashQuant(ramGiB: ramGiB)  // default q2-q4-imatrix
         let storedQuant41 = d.string(forKey: "selectedFlash41Quant")
         if storedQuant41 == "q4" {
-            // The pre-1017 Q4 recipe has been replaced by MXFP4. Persist the new key
+            // The legacy Q4 recipe has been replaced by MXFP4. Persist the new key
             // immediately so this conversion happens once, without changing the variant or
             // any server/chat preference. Existing Q2 and 0731 selections stay intact.
             selectedFlash41Quant = .mxfp4
