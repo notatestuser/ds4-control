@@ -58,11 +58,13 @@ final class Flash41LegacyStorageTests: XCTestCase {
             oldQ4 + ".part1", oldQ4 + ".part1.verified", oldQ4 + ".part1.part.dl",
             oldQ4 + ".part2", oldQ4 + ".part2.part", oldQ4 + ".part2.part.dl.lock",
             old1017Q2, old1017Q2 + ".verified",
-            old1017MXFP4, old1017MXFP4 + ".assembling", old1017MXFP4 + ".assembling.lock",
+            old1017MXFP4, old1017MXFP4 + ".assembling",
             old1017MXFP4 + ".assembling.json", old1017MXFP4 + ".assembling.json.tmp",
             old1017Shard1, old1017Shard1 + ".part.dl", old1017Shard1 + ".verified", old1017Shard9,
         ]
         var oldURLs = try oldNames.map { try write($0) }
+        // The flock file must keep its identity across cleanup; it is not a candidate.
+        let assemblyLock = try write(old1017MXFP4 + ".assembling.lock")
         let hf = gguf.appendingPathComponent(".cache/huggingface/download")
         oldURLs += try [
             oldQ2 + ".metadata", oldQ2 + ".lock", oldQ4 + ".part1." + String(repeating: "a", count: 64) + ".incomplete",
@@ -86,11 +88,13 @@ final class Flash41LegacyStorageTests: XCTestCase {
 
         let candidates = Flash41LegacyStorage.candidates(ggufDirectory: gguf, cacheDirectory: cache)
         XCTAssertEqual(Set(candidates.map(\.path)), Set(oldURLs.map(\.path)))
+        XCTAssertFalse(candidates.contains(assemblyLock))
         XCTAssertGreaterThan(Flash41LegacyStorage.totalBytes(for: candidates), 0)
         try Flash41LegacyStorage.remove(candidates: candidates, ggufDirectory: gguf, cacheDirectory: cache)
 
         XCTAssertTrue(oldURLs.allSatisfy { !fm.fileExists(atPath: $0.path) })
         XCTAssertTrue((kept + keptHF + [newCache]).allSatisfy { fm.fileExists(atPath: $0.path) })
+        XCTAssertTrue(fm.fileExists(atPath: assemblyLock.path))
         XCTAssertTrue(Flash41LegacyStorage.candidates(ggufDirectory: gguf, cacheDirectory: cache).isEmpty)
     }
 
@@ -198,4 +202,44 @@ final class Flash41LegacyStorageTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: oldCache.path))
         XCTAssertTrue(fm.fileExists(atPath: valuable.path))
     }
+
+    func testActive1017AssemblyLockBlocksCleanup() throws {
+        let target = gguf.appendingPathComponent("DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf")
+        let shard = try write("DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf")
+        let lock = try GGUFShardAssembler.acquireLock(target: target)
+        XCTAssertThrowsError(
+            try Flash41LegacyStorage.remove(
+                candidates: [shard], ggufDirectory: gguf, cacheDirectory: cache)
+        ) { error in
+            XCTAssertTrue(error.localizedDescription.contains("another process"))
+        }
+        XCTAssertTrue(fm.fileExists(atPath: shard.path))
+
+        lock.release()
+        try Flash41LegacyStorage.remove(
+            candidates: [shard], ggufDirectory: gguf, cacheDirectory: cache)
+        XCTAssertFalse(fm.fileExists(atPath: shard.path))
+    }
+
+    func testAssemblyLockFileIsNeverDeleted() throws {
+        let lock = try write("DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf.assembling.lock")
+        XCTAssertThrowsError(
+            try Flash41LegacyStorage.remove(
+                candidates: [lock], ggufDirectory: gguf, cacheDirectory: cache))
+        XCTAssertTrue(fm.fileExists(atPath: lock.path))
+    }
+
+    @MainActor func testChangedConfirmedFileRequiresFreshReview() throws {
+        let old = try write(oldQ2)
+        let state = app()
+        let result = Flash41LegacyCleanupPrompt.confirm(supervisor: supervisor(), app: state) { _, _ in
+            try? Data("changed".utf8).write(to: old)
+            return true
+        }
+        XCTAssertNotNil(result)
+        XCTAssertTrue(result?.contains("changed") ?? false)
+        XCTAssertTrue(fm.fileExists(atPath: old.path))
+        XCTAssertFalse(state.legacyFlash41StoragePromptDismissed)
+    }
+
 }

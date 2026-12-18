@@ -57,7 +57,10 @@ The 1214 dismissal key is independent of previous migrations; Not now hides its 
 Settings retains cleanup.
 Delete only the confirmed snapshot while idle/error with no child/adopted process or download
 live, recheck immediately before deletion, refuse symlink escapes, and retain partial failures
-for retry. Never glob-delete unrelated HF incomplete files.
+for retry. MXFP4 cleanup acquires the 1017 assembly lock and never unlinks its lock file; a
+confirmed path that changes while the dialog is open requires a fresh review. The confirmation
+also warns about independent ds4 servers and memory harnesses. Never glob-delete unrelated HF
+incomplete files.
 
 When bumping ds4, re-read the GA files' exact byte sizes into `Quant.ggufBytes` (and part sizes /
 digests into `downloadParts`), verify the Metal context-allocation formulas against that ds4

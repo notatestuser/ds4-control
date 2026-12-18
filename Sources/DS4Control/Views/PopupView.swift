@@ -359,11 +359,15 @@ enum Flash41LegacyCleanupPrompt {
         }
         let confirmedURLs = supervisor.legacyFlash41StorageURLs()
         guard !confirmedURLs.isEmpty else { return nil }
+        let snapshot = Flash41LegacyStorage.identities(for: confirmedURLs)
         let bytes = Flash41LegacyStorage.totalBytes(for: confirmedURLs)
         let confirmed =
             presentConfirmation?(confirmedURLs, bytes)
             ?? showNativeConfirmation(urls: confirmedURLs, bytes: bytes)
         guard confirmed else { return nil }
+        guard Flash41LegacyStorage.identities(for: confirmedURLs) == snapshot else {
+            return "Old V4.1 data changed while the confirmation was open. Review cleanup again."
+        }
         do {
             try supervisor.removeLegacyFlash41Storage(confirmedURLs: confirmedURLs)
             app.legacyFlash41StoragePromptDismissed = supervisor.legacyFlash41StorageURLs().isEmpty
@@ -382,6 +386,7 @@ enum Flash41LegacyCleanupPrompt {
         alert.informativeText =
             "These \(urls.count) items use about "
             + "\(bytes / 1_073_741_824) GiB. "
+            + "Stop any separate ds4 servers or memory harnesses using these files first. "
             + "Flash 1214 downloads and other models are kept. Deletion cannot be undone."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Delete old data")

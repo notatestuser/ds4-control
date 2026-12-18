@@ -88,7 +88,7 @@ The 1214 recipes are pinned to [Hugging Face revision `d87feb39`](https://huggin
 
 An existing V4.1 Q2 or MXFP4 choice stays selected. Other model selections and server/chat preferences are preserved. Earlier V4.1 weights are never renamed or treated as 1214 downloads, and the new weights use separate, quant-specific KV cache directories.
 
-The popup detects obsolete V4.1 GGUFs (including 1017), download sidecars, and the old `kv-flash-41` / `kv-flash-41-1017*` caches and offers a cleanup review while the server is stopped. A native confirmation lists the exact paths and estimated space before anything is deleted; Cancel is the default. **Not now** hides that banner, and **Settings → Downloads → Clean up old V4.1 data…** remains available. Current 1214 files and unrelated Hugging Face cache entries are kept. Failed deletions remain visible for retry.
+The popup detects obsolete V4.1 GGUFs (including 1017), download sidecars, and the old `kv-flash-41` / `kv-flash-41-1017*` caches and offers a cleanup review while the server is stopped. A native confirmation lists the exact paths and estimated space before anything is deleted; Cancel is the default. **Not now** hides that banner, and **Settings → Downloads → Clean up old V4.1 data…** remains available. Current 1214 files and unrelated Hugging Face cache entries are kept. Failed deletions remain visible for retry. Cleanup acquires the 1017 MXFP4 assembly lock, preserves its lock file, and rechecks the reviewed file identities before deleting; the dialog also warns about separate ds4 servers or memory harnesses.
 
 ## Performance
 

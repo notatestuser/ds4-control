@@ -15,6 +15,8 @@ enum Flash41LegacyStorage {
     }
 
     private static let hfDirectory = ".cache/huggingface/download"
+    private static let legacyMXFP4Prefix = "DeepSeek-V4.1-Flash-1017-MXFP4-experts"
+    private static let legacyMXFP4Target = "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf"
     private static let oldCacheNames = [
         "kv-flash-41", "kv-flash-41-1017", "kv-flash-41-1017-q2", "kv-flash-41-1017-mxfp4",
     ]
@@ -51,6 +53,34 @@ enum Flash41LegacyStorage {
         }
     }
 
+    /// Identity of a confirmed path at review time. Cleanup re-checks this before deleting
+    /// so a checkpoint or staging file replaced while the dialog was open requires a fresh
+    /// review instead of silently discarding newer resumable progress.
+    struct FileIdentity: Equatable {
+        let exists: Bool
+        let size: Int64
+        let modified: Date?
+        let inode: UInt64?
+    }
+
+    static func identities(for urls: [URL]) -> [String: FileIdentity] {
+        Dictionary(
+            uniqueKeysWithValues: urls.map { url in
+                let key = url.standardizedFileURL.path
+                guard let values = attributes(url) else {
+                    return (key, FileIdentity(exists: false, size: 0, modified: nil, inode: nil))
+                }
+                return (
+                    key,
+                    FileIdentity(
+                        exists: true,
+                        size: (values[.size] as? NSNumber)?.int64Value ?? 0,
+                        modified: values[.modificationDate] as? Date,
+                        inode: (values[.systemFileNumber] as? NSNumber)?.uint64Value)
+                )
+            })
+    }
+
     /// The supervisor rechecks the process/state gate immediately before calling this.
     /// Revalidate each confirmed path and its parent chain before removal; partial failures
     /// are collected rather than hiding a failed path or preventing the rest from finishing.
@@ -61,6 +91,12 @@ enum Flash41LegacyStorage {
         var failures: [String] = []
         var removed: [URL] = []
         var seen = Set<String>()
+        // A 1017 MXFP4 downloader holds this lock across shard downloads and assembly.
+        // Acquire it before touching any of its artifacts so cleanup cannot unlink the
+        // staging file, journal, or lock out from under an active writer.
+        let assemblyLock = try acquireLegacyAssemblyLock(
+            for: confirmedURLs, ggufDirectory: ggufDirectory)
+        defer { assemblyLock?.release() }
         for candidate in confirmedURLs {
             let url = candidate.standardizedFileURL
             guard seen.insert(url.path).inserted else { continue }
@@ -93,7 +129,30 @@ enum Flash41LegacyStorage {
         Set(
             Quant.legacyFlash41Filenames.flatMap { name in
                 sidecarSuffixes.flatMap { suffix in [name + suffix, name + suffix + ".lock"] }
-            })
+            }
+        )
+        // Never unlink the 1017 assembly lock: flock ownership belongs to its inode, so a
+        // replacement lock file would let another process enter the critical section.
+        .filter { $0 != legacyMXFP4Target + ".assembling.lock" }
+    }
+
+    private static func acquireLegacyAssemblyLock(
+        for urls: [URL], ggufDirectory: URL
+    ) throws -> GGUFShardAssembler.AssemblyLock? {
+        let target = ggufDirectory.appendingPathComponent(legacyMXFP4Target)
+        let touchesAssembly = urls.contains { url in
+            url.lastPathComponent.hasPrefix(legacyMXFP4Prefix) && attributes(url) != nil
+        }
+        guard touchesAssembly else { return nil }
+        do {
+            return try GGUFShardAssembler.acquireLock(target: target)
+        } catch {
+            throw CleanupError(
+                failures: [
+                    "\\(target.path): another process is downloading or assembling the 1017 MXFP4 weights. Stop it before cleanup."
+                ],
+                removed: [])
+        }
     }
 
     private static func isAssociatedHFArtifact(_ name: String) -> Bool {
