@@ -1145,7 +1145,7 @@ final class SupervisorService: ObservableObject {
         return removed
     }
 
-    // MARK: - V4.1 1017 migration
+    // MARK: - V4.1 1214 migration
     var canRemoveLegacyFlash41Storage: Bool {
         (state == .idle || isErrorState) && !runner.isRunning && !serverAttached
             && !downloadProcessLive && drainingShardGeneration == nil

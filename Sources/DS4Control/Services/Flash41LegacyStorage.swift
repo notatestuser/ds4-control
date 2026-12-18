@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exact, generation-scoped cleanup for the pre-1017 V4.1 weights. Discovery is read-only;
+/// Exact, generation-scoped cleanup for the pre-1214 V4.1 weights. Discovery is read-only;
 /// removal accepts only the paths shown in the native confirmation alert. No shared HF
 /// cache glob or current-generation file is eligible.
 enum Flash41LegacyStorage {
@@ -15,7 +15,9 @@ enum Flash41LegacyStorage {
     }
 
     private static let hfDirectory = ".cache/huggingface/download"
-    private static let oldCacheName = "kv-flash-41"
+    private static let oldCacheNames = [
+        "kv-flash-41", "kv-flash-41-1017", "kv-flash-41-1017-q2", "kv-flash-41-1017-mxfp4",
+    ]
     private static let sidecarSuffixes = [
         "", ".verified", ".part", ".part.dl", ".assembling", ".assembling.json",
     ]
@@ -34,7 +36,7 @@ enum Flash41LegacyStorage {
             paths += items.filter { isAssociatedHFArtifact($0.lastPathComponent) }
                 .map { hf.appendingPathComponent($0.lastPathComponent) }
         }
-        paths.append(cacheDirectory.appendingPathComponent(oldCacheName, isDirectory: true))
+        paths += oldCacheNames.map { cacheDirectory.appendingPathComponent($0, isDirectory: true) }
         return paths.filter { attributes($0) != nil }.sorted { $0.path < $1.path }
     }
 
@@ -66,14 +68,13 @@ enum Flash41LegacyStorage {
                 continue
             }
             guard let values = attributes(url) else { continue }  // removed since confirmation
-            let root = url.lastPathComponent == oldCacheName ? cacheDirectory : ggufDirectory
+            let isOldCache = oldCacheNames.contains(url.lastPathComponent)
+            let root = isOldCache ? cacheDirectory : ggufDirectory
             guard hasSafeParent(url, root: root), values[.type] as? FileAttributeType != .typeSymbolicLink else {
                 failures.append("\(url.path): a symbolic link prevents safe cleanup.")
                 continue
             }
-            if values[.type] as? FileAttributeType == .typeDirectory,
-                url.lastPathComponent != oldCacheName
-            {
+            if values[.type] as? FileAttributeType == .typeDirectory, !isOldCache {
                 failures.append("\(url.path): expected an old download file, found a directory.")
                 continue
             }
@@ -116,7 +117,9 @@ enum Flash41LegacyStorage {
     private static func isEligible(_ url: URL, ggufDirectory: URL, cacheDirectory: URL) -> Bool {
         let gguf = ggufDirectory.standardizedFileURL
         let cache = cacheDirectory.standardizedFileURL
-        if url.path == cache.appendingPathComponent(oldCacheName).path { return true }
+        if oldCacheNames.contains(where: { url.path == cache.appendingPathComponent($0).path }) {
+            return true
+        }
         if url.deletingLastPathComponent().path == gguf.path { return artifactNames.contains(url.lastPathComponent) }
         let hf = gguf.appendingPathComponent(hfDirectory).standardizedFileURL
         return url.deletingLastPathComponent().path == hf.path && isAssociatedHFArtifact(url.lastPathComponent)

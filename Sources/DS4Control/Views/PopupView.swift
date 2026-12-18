@@ -277,7 +277,7 @@ struct PopupView: View {
                     Text(
                         "Old V4.1 Flash data found"
                             + " (~\(supervisor.legacyFlash41StorageBytes() / 1_073_741_824) GiB). "
-                            + "Flash 1017 uses new weights and a separate KV cache."
+                            + "Flash 1214 uses new weights and a separate KV cache."
                     )
                     .font(.caption2).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 12) {
@@ -382,7 +382,7 @@ enum Flash41LegacyCleanupPrompt {
         alert.informativeText =
             "These \(urls.count) items use about "
             + "\(bytes / 1_073_741_824) GiB. "
-            + "Flash 1017 downloads and other models are kept. Deletion cannot be undone."
+            + "Flash 1214 downloads and other models are kept. Deletion cannot be undone."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Delete old data")
         alert.addButton(withTitle: "Cancel")
@@ -403,7 +403,7 @@ enum Flash41LegacyCleanupPrompt {
         textView.autoresizingMask = [.width]
         scrollView.documentView = textView
         alert.accessoryView = scrollView
-        WindowChrome.windowOpened(title: "ds4-flash41-1017-cleanup-confirmation")
+        WindowChrome.windowOpened(title: "ds4-flash41-1214-cleanup-confirmation")
         NSApplication.shared.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         WindowChrome.windowClosed()

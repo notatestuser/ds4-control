@@ -838,8 +838,8 @@ final class SupervisorIntegrationTests: XCTestCase {
             s.kvDiskCacheURL(for: .flash(.q2q4)).path,
             dir.appendingPathComponent("kv-flash-0731").path)
         XCTAssertNotEqual(s.kvDiskCacheURL(for: .pro).path, dir.appendingPathComponent("kv").path)
-        XCTAssertEqual(s.kvDiskCacheURL(for: .flash41(.q2)).lastPathComponent, "kv-flash-41-1017-q2")
-        XCTAssertEqual(s.kvDiskCacheURL(for: .flash41(.mxfp4)).lastPathComponent, "kv-flash-41-1017-mxfp4")
+        XCTAssertEqual(s.kvDiskCacheURL(for: .flash41(.q2)).lastPathComponent, "kv-flash-41-1214-q2")
+        XCTAssertEqual(s.kvDiskCacheURL(for: .flash41(.mxfp4)).lastPathComponent, "kv-flash-41-1214-mxfp4")
     }
 
     func testLegacyStorageDetectionBytesAndRemoval() throws {

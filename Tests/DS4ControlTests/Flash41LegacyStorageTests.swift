@@ -47,22 +47,32 @@ final class Flash41LegacyStorageTests: XCTestCase {
         AppState(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!, ramGiB: 512)
     }
 
-    func testCandidatesIncludeExactOldArtifactsAndKeep1017AndUnrelatedHFData() throws {
+    func testCandidatesIncludeExactOldArtifactsAndKeep1214AndUnrelatedHFData() throws {
+        let old1017Q2 = "DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf"
+        let old1017MXFP4 = "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf"
+        let old1017Shard1 = "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf"
+        let old1017Shard9 = "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf"
         let oldNames = [
             oldQ2, oldQ2 + ".verified", oldQ2 + ".part", oldQ2 + ".part.dl",
             oldQ2 + ".part.lock", oldQ4, oldQ4 + ".assembling", oldQ4 + ".assembling.lock",
             oldQ4 + ".part1", oldQ4 + ".part1.verified", oldQ4 + ".part1.part.dl",
             oldQ4 + ".part2", oldQ4 + ".part2.part", oldQ4 + ".part2.part.dl.lock",
+            old1017Q2, old1017Q2 + ".verified", old1017MXFP4, old1017MXFP4 + ".assembling",
+            old1017Shard1, old1017Shard1 + ".part.dl", old1017Shard9,
         ]
         var oldURLs = try oldNames.map { try write($0) }
         let hf = gguf.appendingPathComponent(".cache/huggingface/download")
         oldURLs += try [
             oldQ2 + ".metadata", oldQ2 + ".lock", oldQ4 + ".part1." + String(repeating: "a", count: 64) + ".incomplete",
+            old1017Q2 + "." + String(repeating: "b", count: 64) + ".incomplete",
+            old1017Shard1 + ".metadata",
         ]
         .map { try write($0, in: hf) }
-        let oldCache = cache.appendingPathComponent("kv-flash-41")
-        _ = try write("session.kv", in: oldCache)
-        oldURLs.append(oldCache)
+        for name in ["kv-flash-41", "kv-flash-41-1017", "kv-flash-41-1017-q2", "kv-flash-41-1017-mxfp4"] {
+            let oldCache = cache.appendingPathComponent(name)
+            _ = try write("session.kv", in: oldCache)
+            oldURLs.append(oldCache)
+        }
         let kept = try [
             Quant.q41Q2.ggufFilename, Quant.q41MXFP4.ggufFilename,
             Quant.q41MXFP4.downloadParts[0].filename, "other-model.gguf", oldQ2 + ".backup",

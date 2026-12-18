@@ -99,15 +99,16 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(AppState(defaults: defaults).legacyStoragePromptDismissed)
     }
 
-    func testFlash1017StorageDismissalIsIndependentAndPersists() {
+    func testFlash1214StorageDismissalIsIndependentAndPersists() {
         let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
         defaults.set(true, forKey: "legacyWeightsPromptDismissed0731")
         defaults.set(true, forKey: "legacyStoragePromptDismissed0813")
+        defaults.set(true, forKey: "legacyFlash41StoragePromptDismissed1017")
         let app = AppState(defaults: defaults)
         XCTAssertTrue(app.legacyStoragePromptDismissed)
         XCTAssertFalse(app.legacyFlash41StoragePromptDismissed)
         app.legacyFlash41StoragePromptDismissed = true
-        XCTAssertTrue(defaults.bool(forKey: "legacyFlash41StoragePromptDismissed1017"))
+        XCTAssertTrue(defaults.bool(forKey: "legacyFlash41StoragePromptDismissed1214"))
         XCTAssertTrue(AppState(defaults: defaults).legacyFlash41StoragePromptDismissed)
     }
 
@@ -230,7 +231,7 @@ final class AppStateTests: XCTestCase {
             .mxfp4)
     }
 
-    func testFlash1017MigratesOldQ4OnceAndKeepsOtherPreferences() {
+    func testFlash41MigratesLegacyQ4OnceAndKeepsOtherPreferences() {
         let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
         defaults.set("flash", forKey: "selectedVariant")
         defaults.set(FlashQuant.q2q4.rawValue, forKey: "selectedFlashQuant")
@@ -267,7 +268,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "selectedFlash41Quant"), "q2")
     }
 
-    func testFlash1017KeepsStoredQ2AndDefaultsMXFP4OnlyFrom512GiB() {
+    func testFlash41KeepsStoredQ2AndDefaultsMXFP4OnlyFrom512GiB() {
         let stored = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
         stored.set("q2", forKey: "selectedFlash41Quant")
         XCTAssertEqual(AppState(defaults: stored, ramGiB: 512).selectedFlash41Quant, .q2)

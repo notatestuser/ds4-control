@@ -38,8 +38,8 @@ final class MemoryHarnessSourceTests: XCTestCase {
             contentsOf: repoRoot.appendingPathComponent("scripts/flash41-mem-harness.sh"),
             encoding: .utf8)
 
-        XCTAssertTrue(harness.contains("DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf"))
-        XCTAssertTrue(harness.contains("DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf"))
+        XCTAssertTrue(harness.contains("DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf"))
+        XCTAssertTrue(harness.contains("DeepSeek-V4.1-Flash-1214-MXFP4-experts.gguf"))
         XCTAssertTrue(harness.contains("--ssd-streaming"))
         XCTAssertTrue(harness.contains("--power 100"))
         XCTAssertTrue(harness.contains("deepseek-v4.1-flash"))
@@ -128,7 +128,7 @@ final class MemoryHarnessSourceTests: XCTestCase {
         XCTAssertTrue(harness.contains("RSS_COMPARISON_TOLERANCE_MIB/1024"))
     }
 
-    func testV41HarnessSupportsBoth1017QuantsAndResidentSmokeRuns() throws {
+    func testV41HarnessSupportsBoth1214QuantsAndResidentSmokeRuns() throws {
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let harness = try String(

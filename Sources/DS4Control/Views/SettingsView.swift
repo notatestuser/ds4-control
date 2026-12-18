@@ -292,7 +292,7 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(supervisor.state == .downloading)  // locked while a download is in progress
-                Picker("V4.1 Flash 1017 variant", selection: $app.selectedFlash41Quant) {
+                Picker("V4.1 Flash 1214 variant", selection: $app.selectedFlash41Quant) {
                     ForEach(Flash41Quant.allCases) { q in
                         Text(q.label + (supervisor.isFlash41QuantDownloaded(q) ? "  (downloaded)" : ""))
                             .tag(q)

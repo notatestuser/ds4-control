@@ -1,10 +1,10 @@
 #!/bin/sh
-# flash41-mem-harness.sh — measure V4.1 Flash 1017 (Q2 or MXFP4) resident memory across
+# flash41-mem-harness.sh — measure V4.1 Flash 1214 (Q2 or MXFP4) resident memory across
 # context sizes. The app's lowest SSD-streaming tiers are 96 GiB for Q2 and 256 GiB for
 # MXFP4; fully resident runs need enough RAM for the main weights and graph. Spins up the
 # REAL ds4-server, warms the model, prefills to the configured context frontier, and records
 # peak RSS plus ds4's own memory plan. This is a manual validation tool, not CI evidence
-# that a real 1017 model has been loaded on every supported machine tier.
+# that a real 1214 model has been loaded on every supported machine tier.
 #
 # The GGUF carries ~189 GiB of disk-only Engram tables that never become resident; only the
 # ~9.4 GiB of non-routed weights, the per-session graph, and the auto-fitted expert cache
@@ -29,11 +29,11 @@ QUANT=${DS41_QUANT:-q2}
 MODE=${DS41_MODE:-streaming}
 case "$QUANT" in
   q2)
-    GGUF="$GGUF_DIR/DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf"
+    GGUF="$GGUF_DIR/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf"
     RESIDENT_MAIN_BYTES=162955654128
     ;;
   mxfp4)
-    GGUF="$GGUF_DIR/DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf"
+    GGUF="$GGUF_DIR/DeepSeek-V4.1-Flash-1214-MXFP4-experts.gguf"
     RESIDENT_MAIN_BYTES=298851103728
     ;;
   *) echo "DS41_QUANT must be q2 or mxfp4"; exit 2 ;;
@@ -59,7 +59,7 @@ case "$PROMPT_TOKENS" in
 esac
 
 [ -x "$DS4/ds4-server" ] || { echo "ds4-server not built at $DS4"; exit 2; }
-[ -s "$GGUF" ] || { echo "1017 $QUANT GGUF missing: $GGUF (download it in DS4 Control first)"; exit 2; }
+[ -s "$GGUF" ] || { echo "1214 $QUANT GGUF missing: $GGUF (download it in DS4 Control first)"; exit 2; }
 
 # The LIMIT_GIB verdict rests on the OS-maintained lifetime peak (proc_pid_rusage →
 # ri_lifetime_max_phys_footprint): the kernel tracks the process maximum, which polling
@@ -157,7 +157,7 @@ run_one() {
     return 1
   fi
   # Both modes keep Engram on disk. Streaming's resident model is only the non-routed
-  # span; resident mode must match the selected 1017 GGUF minus its Engram tables.
+  # span; resident mode must match the selected 1214 GGUF minus its Engram tables.
   if [ "$MODE" = streaming ] && awk "BEGIN{exit !($resident_gib > 20)}"; then
     echo "ctx=$ctx $label: resident model ${resident_gib} GiB exceeds the ~9.4 GiB streaming non-routed set"
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$log"; sleep 2
@@ -253,7 +253,7 @@ run_one() {
   awk "BEGIN{exit !($total_raw<=$LIMIT_GIB)}"
 }
 
-echo "=== V4.1 Flash 1017 $QUANT $MODE memory harness — limit ${LIMIT_GIB} GiB (usable ~${USABLE_GIB} GiB after OS) ==="
+echo "=== V4.1 Flash 1214 $QUANT $MODE memory harness — limit ${LIMIT_GIB} GiB (usable ~${USABLE_GIB} GiB after OS) ==="
 echo "    model: $GGUF (--power 100; mode=$MODE)"
 if [ -n "$PROMPT_TOKENS" ]; then echo "    smoke prefill override: $PROMPT_TOKENS markers (not a frontier-memory validation)"; fi
 last=""; for c in $CTXS; do last="$c"; done

@@ -77,9 +77,9 @@ final class VariantTests: XCTestCase {
         XCTAssertTrue(flashQuantFits(.q4, ramGiB: 185))
     }
     func testFlash41VariantIdentity() {
-        XCTAssertEqual(Variant.flash41.displayName, "V4.1 1017")
+        XCTAssertEqual(Variant.flash41.displayName, "V4.1 1214")
         XCTAssertEqual(Variant.flash41.modelId, "deepseek-v4.1-flash")
-        XCTAssertEqual(Variant.flash41.kvCacheDirectoryName, "kv-flash-41-1017")
+        XCTAssertEqual(Variant.flash41.kvCacheDirectoryName, "kv-flash-41-1214")
         XCTAssertEqual(Variant.flash41.layers, 40)
         XCTAssertEqual(Variant.flash41.ctxCeiling, 1_048_576)
         XCTAssertEqual(Variant(rawValue: "flash41"), .flash41)
@@ -98,16 +98,16 @@ final class VariantTests: XCTestCase {
     }
     func testFlash41QuantConstants() {
         XCTAssertEqual(
-            Quant.q41Q2.ggufFilename, "DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf")
+            Quant.q41Q2.ggufFilename, "DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf")
         XCTAssertEqual(
-            Quant.q41MXFP4.ggufFilename, "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf")
+            Quant.q41MXFP4.ggufFilename, "DeepSeek-V4.1-Flash-1214-MXFP4-experts.gguf")
         XCTAssertEqual(Quant.q41Q2.arg, "ds41f-q2")
         XCTAssertEqual(Quant.q41MXFP4.arg, "ds41f-mxfp4")
         XCTAssertEqual(Quant.q41Q2.repo, "antirez/deepseek-v4.1-flash-gguf")
         XCTAssertEqual(Quant.proImatrix.repo, "antirez/deepseek-v4-gguf")
         XCTAssertEqual(Quant.q41Q2.ggufBytes, 365_713_686_528)
         XCTAssertEqual(Quant.q41MXFP4.ggufBytes, 501_609_136_128)
-        // Real 1017 GGUF headers: the two disk-only tables contain these row counts,
+        // Real 1214 GGUF headers: the two disk-only tables contain these row counts,
         // at 264 bytes per row. Main-weight estimates retain the final file's padding.
         let engramBytes = (384_006_168 + 384_016_682) * 264
         XCTAssertEqual(engramBytes, 202_758_032_400)
@@ -118,47 +118,47 @@ final class VariantTests: XCTestCase {
         XCTAssertNil(Quant.q2Imatrix.residentMainBytes)
         XCTAssertEqual(
             Quant.q41Q2.sha256,
-            "5296e85ff64b42ecb62c8d0c0c54e1caa07e3df8e93112f2365ebbaed62ce93a")
+            "72090daaef7e4337a7a2800cb9cc5a4293feadac97215a7bae8746ee4bc474c9")
         XCTAssertEqual(
             Quant.q41MXFP4.sha256,
-            "79608a69cd5bb919d8140c37105edc3a33419692d4e6caf4e68c901e4b359141")
+            "07a977bdf3306897096716567312682c7fa89a4592b65e292c78a4dce2b08a0e")
         XCTAssertNil(Quant.proImatrix.sha256)
     }
     func testFlash41MXFP4ShardManifest() {
         // Published LFS manifest at the immutable Hub revision below, cross-checked
-        // against ds4@a101246 download_model.sh. These are standard GGUF shards.
+        // against antirez/ds4 main download_model.sh. These are standard GGUF shards.
         let parts = Quant.q41MXFP4.downloadParts
         XCTAssertEqual(parts.count, 9)
         XCTAssertEqual(
             parts.map(\.filename),
             (1...9).map {
-                "DeepSeek-V4.1-Flash-1017-MXFP4-experts-0000\($0)-of-00009.gguf"
+                "DeepSeek-V4.1-Flash-1214-MXFP4-experts-0000\($0)-of-00009.gguf"
             })
         XCTAssertEqual(
             parts.map(\.bytes),
             [
-                49_353_784_544, 49_412_635_712, 49_582_960_352, 49_418_206_432,
+                49_353_784_352, 49_412_635_712, 49_582_960_352, 49_418_206_432,
                 49_412_829_632, 49_257_603_776, 2_406_482_112, 101_377_628_544,
                 101_380_404_256,
             ])
         XCTAssertEqual(
             parts.map(\.sha256),
             [
-                "636918b09de6253bf41af29f06aac3ceeda220e46379d8a2058ef92c4e433ed8",
-                "b26d3fc1e6ae1be6c52665542f3c1fee6a33791478f26e6cd90b5a75940a9f96",
-                "20c7fe7adb0578336d8a5e5f9eed521aeb88e8c119ba46e0916cdaab28931c80",
-                "67592ba15870c4292a615666adcc2736b53cc345b2cccb1c36710a0a6caf15b4",
-                "ecd04e0aa71bfab8cfe79ea7fef7f35b6be0b6772455139e2081d6ce1dcc18ed",
-                "88214e0cc80fbae578b80c114527e6ce725199684e0b6849475c7d00b3d0f54c",
-                "38939faf3e4258f3ae333f0fa1954ce89515b75ceee90d37bf4ebe5fafe285e6",
-                "a9d1634da2ac57459a64b10b69ddedfadda7dcde0e71ca6e55bea7c293c4a9f0",
-                "b9832b355288c005da6ef444d02424464dd27f6ebdefeadbec2244264eb65285",
+                "1eefdc99f71994d1b45ac300e8e882aa026fb01bf74d0964ff4e5c0248d258e1",
+                "e10d4e1e250d4f23f07b4b6d36b487221fcc7409aa7d3a41b270574b305484f3",
+                "e29843ae187d056d4e179b0d9eb8c6dfb6a5727c3e4d7d99adb15d61a5954dd1",
+                "33e779414347972c43cd6cc898e3394ff983d9453ade279cd0281a4c6783a64b",
+                "322d2b98d3a46cf022bcff4da4e54bfec751d7ccd51e6366504020aeedacbeba",
+                "e9085d165311df587d975c5494cf1fd8c03259a80ffefd8b4d068babc0563f29",
+                "3b31c3b5537efcb02e5f54d3bd509a8adef25f2fad9e17ae6d4c57a7aca4cc06",
+                "e239ba18b632586f592f41509d9e0ae2714481d08b54a9192fb64857dc72f622",
+                "80f47e952b96c8e62f8c7baeac35f292fc1c506a4775d259c82ec2e6b43c03c5",
             ])
         XCTAssertEqual(Quant.q41MXFP4.assemblyFormat, .ggufShards)
-        XCTAssertEqual(Quant.q41MXFP4.downloadBytes, 501_602_535_360)
+        XCTAssertEqual(Quant.q41MXFP4.downloadBytes, 501_602_535_168)
         XCTAssertNotEqual(Quant.q41MXFP4.downloadBytes, Int64(Quant.q41MXFP4.ggufBytes))
         XCTAssertEqual(
-            Quant.q41MXFP4.downloadRevision, "9dcee51692e6540f697141fc98b097e3c96492a3")
+            Quant.q41MXFP4.downloadRevision, "d87feb39c0e0011be15f59f6c0b528b6f796f313")
     }
     func testSingleFileManifestsRetainTransportSize() {
         for quant in [Quant.proImatrix, .q2Imatrix, .q2q4Imatrix, .q4Imatrix, .q41Q2] {
@@ -178,27 +178,32 @@ final class VariantTests: XCTestCase {
         XCTAssertEqual(Flash41Quant.allCases, [.q2, .mxfp4])
         XCTAssertEqual(Flash41Quant.q2.quant, .q41Q2)
         XCTAssertEqual(Flash41Quant.mxfp4.quant, .q41MXFP4)
-        XCTAssertEqual(Flash41Quant.q2.label, "1017-q2 · ~152 GiB (341 GiB on disk)")
-        XCTAssertEqual(Flash41Quant.mxfp4.label, "1017-mxfp4 · ~278 GiB (467 GiB on disk)")
+        XCTAssertEqual(Flash41Quant.q2.label, "1214-q2 · ~152 GiB (341 GiB on disk)")
+        XCTAssertEqual(Flash41Quant.mxfp4.label, "1214-mxfp4 · ~278 GiB (467 GiB on disk)")
         XCTAssertEqual(Flash41Quant(rawValue: "q2"), .q2)
         XCTAssertEqual(Flash41Quant(rawValue: "mxfp4"), .mxfp4)
         XCTAssertNil(Flash41Quant(rawValue: "q4"))
     }
     func testFlash41CachesAreGenerationAndQuantSpecific() {
-        XCTAssertEqual(QuantSelection.flash41(.q2).kvCacheDirectoryName, "kv-flash-41-1017-q2")
-        XCTAssertEqual(QuantSelection.flash41(.mxfp4).kvCacheDirectoryName, "kv-flash-41-1017-mxfp4")
+        XCTAssertEqual(QuantSelection.flash41(.q2).kvCacheDirectoryName, "kv-flash-41-1214-q2")
+        XCTAssertEqual(QuantSelection.flash41(.mxfp4).kvCacheDirectoryName, "kv-flash-41-1214-mxfp4")
         XCTAssertEqual(QuantSelection.pro.kvCacheDirectoryName, "kv-pro-0813")
         for q in FlashQuant.allCases {
             XCTAssertEqual(QuantSelection.flash(q).kvCacheDirectoryName, "kv-flash-0731")
         }
     }
-    func testLegacyFlash41FilenamesAreLimitedToPreviousGeneration() {
+    func testLegacyFlash41FilenamesCoverPre1214Generations() {
         XCTAssertEqual(
             Quant.legacyFlash41Filenames,
             [
                 "DeepSeek-V4.1-Flash-Q2.gguf", "DeepSeek-V4.1-Flash-Q4.gguf",
                 "DeepSeek-V4.1-Flash-Q4.gguf.part1", "DeepSeek-V4.1-Flash-Q4.gguf.part2",
-            ])
+                "DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf",
+                "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf",
+            ]
+                + (1...9).map {
+                    "DeepSeek-V4.1-Flash-1017-MXFP4-experts-0000\($0)-of-00009.gguf"
+                })
         for quant in [Quant.q41Q2, .q41MXFP4] {
             XCTAssertFalse(Quant.legacyFlash41Filenames.contains(quant.ggufFilename))
             for part in quant.downloadParts {

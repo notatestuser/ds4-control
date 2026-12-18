@@ -7,7 +7,7 @@ enum Variant: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .pro: return "V4 Pro"
         case .flash: return "V4 Flash"
-        case .flash41: return "V4.1 1017"
+        case .flash41: return "V4.1 1214"
         }
     }
     var modelId: String {
@@ -23,7 +23,7 @@ enum Variant: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .pro: return "kv-pro-0813"
         case .flash: return "kv-flash-0731"
-        case .flash41: return "kv-flash-41-1017"
+        case .flash41: return "kv-flash-41-1214"
         }
     }
     /// Transformer layers (DS4 shape): Pro 61, Flash 43, V4.1 Flash 40.
@@ -77,11 +77,11 @@ enum Quant {
         }
     }
 
-    /// Immutable Hub revision for the 1017 artifacts and their verified manifest.
+    /// Immutable Hub revision for the 1214 artifacts and their verified manifest.
     /// Earlier V4/Pro artifacts retain their existing upstream download URLs.
     var downloadRevision: String {
         switch self {
-        case .q41Q2, .q41MXFP4: return "9dcee51692e6540f697141fc98b097e3c96492a3"
+        case .q41Q2, .q41MXFP4: return "d87feb39c0e0011be15f59f6c0b528b6f796f313"
         default: return "main"
         }
     }
@@ -107,7 +107,7 @@ enum Quant {
 
     /// Exact GGUF filename the downloader fetches (under $DS4_GGUF_DIR / gguf) — the final,
     /// joined name where the download is split. Names are antirez's official GA builds:
-    /// Pro 0813, Flash 0731, and V4.1 Flash 1017. The V4/Pro quant recipes and exact byte sizes
+    /// Pro 0813, Flash 0731, and V4.1 Flash 1214. The V4/Pro quant recipes and exact byte sizes
     /// carry over from their preview predecessors.
     var ggufFilename: String {
         switch self {
@@ -122,9 +122,9 @@ enum Quant {
             return
                 "DeepSeek-V4-Flash-Layers37-42Q4KExperts-OtherExpertLayersIQ2XXSGateUp-Q2KDown-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-fixed-0731.gguf"
         case .q41Q2:
-            return "DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf"
+            return "DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf"
         case .q41MXFP4:
-            return "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf"
+            return "DeepSeek-V4.1-Flash-1214-MXFP4-experts.gguf"
         }
     }
 
@@ -170,57 +170,69 @@ enum Quant {
     /// upstream publishes none (V4/Pro artifacts predate digest verification).
     var sha256: String? {
         switch self {
-        case .q41Q2: return "5296e85ff64b42ecb62c8d0c0c54e1caa07e3df8e93112f2365ebbaed62ce93a"
-        case .q41MXFP4: return "79608a69cd5bb919d8140c37105edc3a33419692d4e6caf4e68c901e4b359141"
+        case .q41Q2: return "72090daaef7e4337a7a2800cb9cc5a4293feadac97215a7bae8746ee4bc474c9"
+        case .q41MXFP4: return "07a977bdf3306897096716567312682c7fa89a4592b65e292c78a4dce2b08a0e"
         default: return nil
         }
     }
 
-    /// Transport files to fetch, in order. V4.1 1017 MXFP4 ships as nine standard GGUF
+    /// Transport files to fetch, in order. V4.1 1214 MXFP4 ships as nine standard GGUF
     /// shards whose headers and tensor payloads must be reassembled after verification.
     var downloadParts: [QuantPart] {
         switch self {
         case .q41MXFP4:
             return [
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf", bytes: 49_353_784_544,
-                    sha256: "636918b09de6253bf41af29f06aac3ceeda220e46379d8a2058ef92c4e433ed8"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00001-of-00009.gguf", bytes: 49_353_784_352,
+                    sha256: "1eefdc99f71994d1b45ac300e8e882aa026fb01bf74d0964ff4e5c0248d258e1"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00002-of-00009.gguf", bytes: 49_412_635_712,
-                    sha256: "b26d3fc1e6ae1be6c52665542f3c1fee6a33791478f26e6cd90b5a75940a9f96"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00002-of-00009.gguf", bytes: 49_412_635_712,
+                    sha256: "e10d4e1e250d4f23f07b4b6d36b487221fcc7409aa7d3a41b270574b305484f3"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00003-of-00009.gguf", bytes: 49_582_960_352,
-                    sha256: "20c7fe7adb0578336d8a5e5f9eed521aeb88e8c119ba46e0916cdaab28931c80"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00003-of-00009.gguf", bytes: 49_582_960_352,
+                    sha256: "e29843ae187d056d4e179b0d9eb8c6dfb6a5727c3e4d7d99adb15d61a5954dd1"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00004-of-00009.gguf", bytes: 49_418_206_432,
-                    sha256: "67592ba15870c4292a615666adcc2736b53cc345b2cccb1c36710a0a6caf15b4"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00004-of-00009.gguf", bytes: 49_418_206_432,
+                    sha256: "33e779414347972c43cd6cc898e3394ff983d9453ade279cd0281a4c6783a64b"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00005-of-00009.gguf", bytes: 49_412_829_632,
-                    sha256: "ecd04e0aa71bfab8cfe79ea7fef7f35b6be0b6772455139e2081d6ce1dcc18ed"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00005-of-00009.gguf", bytes: 49_412_829_632,
+                    sha256: "322d2b98d3a46cf022bcff4da4e54bfec751d7ccd51e6366504020aeedacbeba"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00006-of-00009.gguf", bytes: 49_257_603_776,
-                    sha256: "88214e0cc80fbae578b80c114527e6ce725199684e0b6849475c7d00b3d0f54c"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00006-of-00009.gguf", bytes: 49_257_603_776,
+                    sha256: "e9085d165311df587d975c5494cf1fd8c03259a80ffefd8b4d068babc0563f29"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00007-of-00009.gguf", bytes: 2_406_482_112,
-                    sha256: "38939faf3e4258f3ae333f0fa1954ce89515b75ceee90d37bf4ebe5fafe285e6"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00007-of-00009.gguf", bytes: 2_406_482_112,
+                    sha256: "3b31c3b5537efcb02e5f54d3bd509a8adef25f2fad9e17ae6d4c57a7aca4cc06"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00008-of-00009.gguf", bytes: 101_377_628_544,
-                    sha256: "a9d1634da2ac57459a64b10b69ddedfadda7dcde0e71ca6e55bea7c293c4a9f0"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00008-of-00009.gguf", bytes: 101_377_628_544,
+                    sha256: "e239ba18b632586f592f41509d9e0ae2714481d08b54a9192fb64857dc72f622"),
                 QuantPart(
-                    filename: "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf", bytes: 101_380_404_256,
-                    sha256: "b9832b355288c005da6ef444d02424464dd27f6ebdefeadbec2244264eb65285"),
+                    filename: "DeepSeek-V4.1-Flash-1214-MXFP4-experts-00009-of-00009.gguf", bytes: 101_380_404_256,
+                    sha256: "80f47e952b96c8e62f8c7baeac35f292fc1c506a4775d259c82ec2e6b43c03c5"),
             ]
         default:
             return [QuantPart(filename: ggufFilename, bytes: Int64(ggufBytes), sha256: sha256)]
         }
     }
 
-    /// Pre-1017 V4.1 artifacts retained only for explicit migration cleanup.
+    /// Pre-1214 V4.1 artifacts retained only for explicit migration cleanup. This covers both
+    /// the original V4.1 release and the 1017 generation replaced by 1214.
     static let legacyFlash41Filenames = [
         "DeepSeek-V4.1-Flash-Q2.gguf",
         "DeepSeek-V4.1-Flash-Q4.gguf",
         "DeepSeek-V4.1-Flash-Q4.gguf.part1",
         "DeepSeek-V4.1-Flash-Q4.gguf.part2",
+        "DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00002-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00003-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00004-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00005-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00006-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00007-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00008-of-00009.gguf",
+        "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf",
     ]
 
     /// Preview GGUF filenames this app used to download. Referenced only by the
@@ -267,8 +279,8 @@ enum Flash41Quant: String, CaseIterable, Identifiable, Codable {
     /// carries ~189 GiB of disk-only Engram tables).
     var label: String {
         switch self {
-        case .q2: return "1017-q2 · ~152 GiB (341 GiB on disk)"
-        case .mxfp4: return "1017-mxfp4 · ~278 GiB (467 GiB on disk)"
+        case .q2: return "1214-q2 · ~152 GiB (341 GiB on disk)"
+        case .mxfp4: return "1214-mxfp4 · ~278 GiB (467 GiB on disk)"
         }
     }
 }
