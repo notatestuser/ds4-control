@@ -57,8 +57,10 @@ final class Flash41LegacyStorageTests: XCTestCase {
             oldQ2 + ".part.lock", oldQ4, oldQ4 + ".assembling", oldQ4 + ".assembling.lock",
             oldQ4 + ".part1", oldQ4 + ".part1.verified", oldQ4 + ".part1.part.dl",
             oldQ4 + ".part2", oldQ4 + ".part2.part", oldQ4 + ".part2.part.dl.lock",
-            old1017Q2, old1017Q2 + ".verified", old1017MXFP4, old1017MXFP4 + ".assembling",
-            old1017Shard1, old1017Shard1 + ".part.dl", old1017Shard9,
+            old1017Q2, old1017Q2 + ".verified",
+            old1017MXFP4, old1017MXFP4 + ".assembling", old1017MXFP4 + ".assembling.lock",
+            old1017MXFP4 + ".assembling.json", old1017MXFP4 + ".assembling.json.tmp",
+            old1017Shard1, old1017Shard1 + ".part.dl", old1017Shard1 + ".verified", old1017Shard9,
         ]
         var oldURLs = try oldNames.map { try write($0) }
         let hf = gguf.appendingPathComponent(".cache/huggingface/download")

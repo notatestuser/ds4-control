@@ -20,6 +20,7 @@ enum Flash41LegacyStorage {
     ]
     private static let sidecarSuffixes = [
         "", ".verified", ".part", ".part.dl", ".assembling", ".assembling.json",
+        ".assembling.json.tmp",
     ]
 
     static func candidates(ggufDirectory: URL, cacheDirectory: URL) -> [URL] {
